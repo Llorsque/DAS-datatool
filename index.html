@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clubondersteuning – Data | Sport Fryslân</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--gd:#1a4a2e;--gm:#2d6e47;--ga:#3a9e5f;--gl:#e8f5ee;--bg:#f4f6f8;--card:#fff;--text:#1a1a2e;--mu:#6b7280;--bd:#e5e7eb;--sw:230px}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+    .sidebar{width:var(--sw);background:var(--gd);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100}
+    .logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .logo-t{color:#fff;font-size:15px;font-weight:700}
+    .logo-s{color:rgba(255,255,255,.6);font-size:12px;margin-top:3px}
+    .nav{flex:1;padding:12px 0;overflow-y:auto}
+    .ni{display:flex;align-items:center;gap:10px;padding:10px 18px;color:rgba(255,255,255,.72);font-size:13.5px;font-weight:500;cursor:pointer;transition:all .15s;border-left:3px solid transparent;user-select:none}
+    .ni:hover{background:rgba(255,255,255,.08);color:#fff}
+    .ni.active{background:var(--gm);color:#fff;border-left:3px solid var(--ga)}
+    .ni-ic{width:20px;text-align:center;font-size:15px}
+    .sfooter{padding:16px 18px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+    .ubtn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ga);color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;transition:background .15s}
+    .ubtn:hover{background:#2d8a50}
+    .ustat{font-size:11px;color:rgba(255,255,255,.6);text-align:center}
+
+    .main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column}
+    .topbar{background:#fff;border-bottom:1px solid var(--bd);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+    .tb-t{font-size:17px;font-weight:700}
+    .tb-r{display:flex;align-items:center;gap:14px}
+    .ubadge{width:32px;height:32px;background:var(--ga);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+
+    .mod{display:none;padding:24px 28px}
+    .mod.active{display:block}
+    .mod-fs{display:none;flex-direction:column}
+    .mod-fs.active{display:flex;height:calc(100vh - 56px)}
+    .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:400px;color:var(--mu);text-align:center;gap:12px}
+    .empty .ic{font-size:40px;opacity:.4}
+    .empty h3{font-size:18px;font-weight:600;color:var(--text)}
+
+    .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .ct{font-size:22px;font-weight:700}
+    .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+    .fs{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--bd);border-radius:8px;padding:9px 34px 9px 14px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);cursor:pointer;min-width:148px}
+    .fs:focus{outline:none;border-color:var(--ga)}
+    .fr{background:none;border:1px solid var(--bd);border-radius:8px;padding:9px 16px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--mu);cursor:pointer}
+    .fr:hover{background:var(--bg)}
+
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+    .kpi{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--bd);display:flex;flex-direction:column;gap:6px;position:relative;transition:box-shadow .2s}
+    .kpi:hover{box-shadow:0 4px 20px rgba(0,0,0,.08)}
+    .kpi.hl{background:var(--gm);border-color:var(--gm);color:#fff}
+    .kpi.hl .kl,.kpi.hl .ks{color:rgba(255,255,255,.8)}
+    .kpi.hl .ki{background:rgba(255,255,255,.15);color:#fff}
+    .kl{font-size:13px;color:var(--mu);font-weight:500}
+    .kv{font-size:26px;font-weight:700;line-height:1.1}
+    .ks{font-size:12px;color:var(--mu)}
+    .ki{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;color:var(--ga);font-size:16px}
+    .chart-box{background:#fff;border-radius:14px;border:1px solid var(--bd);padding:20px 24px;margin-bottom:20px}
+    .chart-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .chart-t{font-size:15px;font-weight:600}
+    .chart-w{height:220px}
+    .nodata{text-align:center;padding:60px 40px;color:var(--mu);font-size:14px}
+    .nodata .big{font-size:40px;margin-bottom:10px}
+
+    .mbar{background:#fff;border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex-shrink:0}
+    .mcnt{margin-left:auto;font-size:13px;color:var(--mu);font-weight:500;white-space:nowrap}
+    .mhint{font-size:12px;color:var(--mu);padding:4px 10px;background:var(--gl);border-radius:6px;white-space:nowrap}
+    #map{flex:1;min-height:0}
+
+    .legend{position:absolute;bottom:20px;right:20px;z-index:999;background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 2px 16px rgba(0,0,0,.18);font-size:12px;max-height:440px;overflow-y:auto;min-width:195px}
+    .legend h4{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text)}
+    .li{display:flex;align-items:center;gap:8px;margin-bottom:5px;cursor:pointer;padding:4px 5px;border-radius:6px;transition:background .1s}
+    .li:hover{background:#f0f0f0}
+    .li.sel{background:var(--gl);font-weight:600}
+    .ldot{width:13px;height:13px;border-radius:50%;flex-shrink:0;border:1.5px solid rgba(0,0,0,.12)}
+
+    .leaflet-popup-content-wrapper{border-radius:10px!important;font-family:'DM Sans',sans-serif!important;box-shadow:0 4px 20px rgba(0,0,0,.15)!important}
+    .pt{font-weight:700;font-size:14px;margin-bottom:6px;color:var(--gd)}
+    .pr{font-size:12px;color:#555;margin:2px 0}
+    .pb{display:inline-block;background:var(--gl);color:var(--gm);font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:5px;margin-right:3px}
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-t">Clubondersteuning – Data</div>
+    <div class="logo-s">Sport Fryslân</div>
+  </div>
+  <nav class="nav">
+    <div class="ni active" onclick="showMod('overzicht',this)"><span class="ni-ic">▦</span> Overzicht</div>
+    <div class="ni" onclick="showMod('organisaties',this)"><span class="ni-ic">🏢</span> Organisaties</div>
+    <div class="ni" onclick="showMod('activiteiten',this)"><span class="ni-ic">⚡</span> Activiteiten</div>
+    <div class="ni" onclick="showMod('producten',this)"><span class="ni-ic">📦</span> Producten</div>
+    <div class="ni" onclick="showMod('locaties',this)"><span class="ni-ic">📍</span> Locaties</div>
+    <div class="ni" onclick="showMod('orders',this)"><span class="ni-ic">📋</span> Orders</div>
+    <div class="ni" onclick="showMod('wallets',this)"><span class="ni-ic">👛</span> Wallets</div>
+    <div class="ni" onclick="showMod('tags',this)"><span class="ni-ic">🏷️</span> Tags</div>
+    <div class="ni" onclick="showMod('leden',this)"><span class="ni-ic">👤</span> Leden</div>
+    <div class="ni" onclick="showMod('categorieen',this)"><span class="ni-ic">▤</span> Categorieën</div>
+    <div class="ni" onclick="showMod('campagnes',this)"><span class="ni-ic">📣</span> Campagnes</div>
+    <div class="ni" onclick="showMod('notificaties',this)"><span class="ni-ic">🔔</span> Notificaties</div>
+    <div class="ni" onclick="showMod('analytics',this)"><span class="ni-ic">📊</span> Analytics</div>
+  </nav>
+  <div class="sfooter">
+    <input type="file" id="xlsUp" accept=".xlsx,.xls,.csv" style="display:none" onchange="loadFile(event)"/>
+    <button class="ubtn" onclick="document.getElementById('xlsUp').click()">📂 Upload Excel bestand</button>
+    <div class="ustat" id="ustat">Geen bestand geladen</div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="tb-t" id="tbt">Overzicht</div>
+    <div class="tb-r">
+      <div class="ubadge">SF</div>
+      <span style="font-size:13px;color:var(--mu)">Sport Fryslân</span>
+    </div>
+  </div>
+
+  <!-- OVERZICHT -->
+  <div class="mod active" id="mod-overzicht">
+    <div class="ch"><div class="ct">Clubondersteuning – Data</div></div>
+    <div class="filters">
+      <select class="fs" id="fSport"  onchange="applyF()"><option value="">Sport / Type</option></select>
+      <select class="fs" id="fGem"    onchange="applyF()"><option value="">Gemeente</option></select>
+      <select class="fs" id="fPlaats" onchange="applyF()"><option value="">Plaats</option></select>
+      <button class="fr" onclick="resetF()">↺ Reset</button>
+    </div>
+    <div id="oContent"><div class="nodata"><div class="big">📂</div>Upload een Excel bestand via de knop linksonder om te beginnen.</div></div>
+  </div>
+
+  <!-- LOCATIES MAP -->
+  <div class="mod-fs" id="mod-locaties">
+    <div class="mbar">
+      <select class="fs" id="mSport"  onchange="updMap()"><option value="">Alle sporten</option></select>
+      <select class="fs" id="mGem"    onchange="updMap()"><option value="">Alle gemeenten</option></select>
+      <select class="fs" id="mPlaats" onchange="updMap()"><option value="">Alle plaatsen</option></select>
+      <button class="fr" onclick="resetMap()">↺ Reset</button>
+      <span class="mhint">💡 Gebruik legenda om per gemeente te filteren</span>
+      <span class="mcnt" id="mcnt">– clubs</span>
+    </div>
+    <div style="position:relative;flex:1;min-height:0">
+      <div id="map" style="width:100%;height:100%"></div>
+      <div class="legend" id="legend">
+        <h4>Gemeenten Fryslân</h4>
+        <div id="legItems"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mod" id="mod-organisaties"><div class="empty"><div class="ic">🏢</div><h3>Organisaties</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-activiteiten"><div class="empty"><div class="ic">⚡</div><h3>Activiteiten</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-producten"><div class="empty"><div class="ic">📦</div><h3>Producten</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-orders"><div class="empty"><div class="ic">📋</div><h3>Orders</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-wallets"><div class="empty"><div class="ic">👛</div><h3>Wallets</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-tags"><div class="empty"><div class="ic">🏷️</div><h3>Tags</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-leden"><div class="empty"><div class="ic">👤</div><h3>Leden</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-categorieen"><div class="empty"><div class="ic">▤</div><h3>Categorieën</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-campagnes"><div class="empty"><div class="ic">📣</div><h3>Campagnes</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-notificaties"><div class="empty"><div class="ic">🔔</div><h3>Notificaties</h3><p>Klaar om te vullen.</p></div></div>
+  <div class="mod" id="mod-analytics"><div class="empty"><div class="ic">📊</div><h3>Analytics</h3><p>Klaar om te vullen.</p></div></div>
+</div>
+
+<script>
+// NAV
+function showMod(n,el){
+  document.querySelectorAll('.mod,.mod-fs').forEach(m=>m.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));
+  document.getElementById('mod-'+n).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('tbt').textContent=el.textContent.trim();
+  if(n==='locaties') setTimeout(()=>{if(lmap){lmap.invalidateSize();updMap();}},80);
+}
+
+// DATA
+let raw=[],filt=[],chart=null;
+
+function loadFile(ev){
+  const f=ev.target.files[0];if(!f)return;
+  document.getElementById('ustat').textContent='Laden...';
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      raw=filt=json;
+      document.getElementById('ustat').textContent=`✓ ${f.name} (${json.length} rijen)`;
+      fillAllFilters(json);renderOv(json);updMap();
+    }catch(e){document.getElementById('ustat').textContent='⚠️ Fout bij laden';}
+  };
+  r.readAsBinaryString(f);
+}
+
+function dc(c,rx){return c.find(x=>rx.test(x))||'';}
+function getCols(data){
+  const c=Object.keys(data[0]||{});
+  return{
+    naam:   dc(c,/^naam.*adhoc/i)||dc(c,/^naam$/i)||c[2],
+    sport:  dc(c,/^sport$/i),
+    gem:    dc(c,/^gemeente$/i),
+    plaats: dc(c,/woonplaats.*adhoc/i)||dc(c,/^plaats$/i),
+    straat: dc(c,/straat.*adhoc/i),
+    post:   dc(c,/postcode.*adhoc/i),
+    kvk:    dc(c,/^kvk$/i),
+    lat:    dc(c,/^latitude$/i),
+    lon:    dc(c,/^longitude$/i),
+  };
+}
+
+function fillDrop(id,data,col,lbl){
+  const s=document.getElementById(id);
+  s.innerHTML=`<option value="">${lbl}</option>`;
+  if(!col)return;
+  [...new Set(data.map(r=>r[col]).filter(Boolean))].sort().forEach(v=>{s.innerHTML+=`<option value="${v}">${v}</option>`;});
+  s.dataset.col=col;
+}
+function fillAllFilters(data){
+  const c=getCols(data);
+  fillDrop('fSport',data,c.sport,'Sport / Type');
+  fillDrop('fGem',data,c.gem,'Gemeente');
+  fillDrop('fPlaats',data,c.plaats,'Plaats');
+  fillDrop('mSport',data,c.sport,'Alle sporten');
+  fillDrop('mGem',data,c.gem,'Alle gemeenten');
+  fillDrop('mPlaats',data,c.plaats,'Alle plaatsen');
+}
+function applyF(){
+  filt=raw.filter(row=>['fSport','fGem','fPlaats'].every(id=>{const el=document.getElementById(id);return !el.value||String(row[el.dataset.col])===el.value;}));
+  renderOv(filt);
+}
+function resetF(){['fSport','fGem','fPlaats'].forEach(id=>document.getElementById(id).value='');filt=raw;renderOv(filt);}
+
+// OVERZICHT
+function renderOv(data){
+  const el=document.getElementById('oContent');
+  if(!raw.length){el.innerHTML=`<div class="nodata"><div class="big">📂</div>Upload een Excel bestand om te beginnen.</div>`;return;}
+  if(!data.length){el.innerHTML=`<div class="nodata"><div class="big">🔍</div>Geen resultaten voor deze filters.</div>`;return;}
+  const c=getCols(data),tot=data.length;
+  const uniq=col=>col?new Set(data.map(r=>r[col]).filter(Boolean)).size:'–';
+  const cnt=(col,fn)=>col?data.filter(r=>fn(r[col])).length:'–';
+  const top=col=>{if(!col)return'–';const m={};data.forEach(r=>{const v=r[col];if(v)m[v]=(m[v]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0]||'–';};
+  
+  el.innerHTML=`
+    <div class="grid">
+      <div class="kpi hl"><div class="kl">Totaal clubs</div><div class="kv">${tot}</div><div class="ks">${tot} van ${raw.length} zichtbaar</div><div class="ki">🏆</div></div>
+      <div class="kpi"><div class="kl">Sporttypen</div><div class="kv">${uniq(c.sport)}</div><div class="ks">Unieke sporten</div><div class="ki">⚽</div></div>
+      <div class="kpi"><div class="kl">Gemeenten</div><div class="kv">${uniq(c.gem)}</div><div class="ks">Unieke gemeenten</div><div class="ki">🏘️</div></div>
+      <div class="kpi"><div class="kl">Plaatsen</div><div class="kv">${uniq(c.plaats)}</div><div class="ks">Unieke plaatsen</div><div class="ki">📍</div></div>
+      <div class="kpi"><div class="kl">Met KVK nummer</div><div class="kv">${cnt(c.kvk,v=>v!==''&&v!=null)}</div><div class="ks">Geregistreerd</div><div class="ki">📄</div></div>
+      <div class="kpi"><div class="kl">Populairste sport</div><div class="kv" style="font-size:16px">${top(c.sport)}</div><div class="ks">Meest voorkomend</div><div class="ki">🥇</div></div>
+      <div class="kpi"><div class="kl">Populairste gemeente</div><div class="kv" style="font-size:16px">${top(c.gem)}</div><div class="ks">Meeste clubs</div><div class="ki">🏙️</div></div>
+      <div class="kpi"><div class="kl">Populairste plaats</div><div class="kv" style="font-size:16px">${top(c.plaats)}</div><div class="ks">Meeste clubs</div><div class="ki">🏆</div></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-hd"><div class="chart-t">Clubs per sport (top 15)</div></div>
+      <div class="chart-w"><canvas id="sc"></canvas></div>
+    </div>`;
+  if(chart){chart.destroy();chart=null;}
+  const m={};data.forEach(r=>{const v=r[c.sport];if(v)m[v]=(m[v]||0)+1;});
+  const s=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const ctx=document.getElementById('sc');
+  if(ctx&&s.length) chart=new Chart(ctx,{type:'bar',data:{labels:s.map(e=>e[0]),datasets:[{label:'Clubs',data:s.map(e=>e[1]),backgroundColor:'#2d6e47',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:11}}},y:{grid:{color:'#f0f0f0'},ticks:{font:{family:'DM Sans',size:11}}}}}});
+}
+
+// MAP
+const GEMEENTEN=[
+  {n:"Leeuwarden",c:"#e74c3c"},{n:"Achtkarspelen",c:"#1abc9c"},{n:"Harlingen",c:"#e91e63"},
+  {n:"Waadhoeke",c:"#2980b9"},{n:"Noardeast-Fryslân",c:"#c0392b"},{n:"Dantumadiel",c:"#00838f"},
+  {n:"Opsterland",c:"#d35400"},{n:"Smallingerland",c:"#9b59b6"},{n:"Ooststellingwerf",c:"#6a1b9a"},
+  {n:"Weststellingwerf",c:"#16a085"},{n:"De Fryske Marren",c:"#27ae60"},{n:"Súdwest-Fryslân",c:"#1565c0"},
+  {n:"Heerenveen",c:"#f39c12"},{n:"Tytsjerksteradiel",c:"#e67e22"},{n:"Vlieland",c:"#546e7a"},
+  {n:"Terschelling",c:"#6d4c41"},{n:"Ameland",c:"#bf360c"},{n:"Schiermonnikoog",c:"#3949ab"}
+];
+
+const CMAP={};GEMEENTEN.forEach(g=>CMAP[g.n]=g.c);
+function getColor(name){return CMAP[name]||'#78909c';}
+
+let lmap=null,markerLayer=null,activeGem='';
+
+function initMap(){
+  if(lmap)return;
+  lmap=L.map('map',{preferCanvas:true}).setView([53.05,5.85],9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap contributors',maxZoom:18
+  }).addTo(lmap);
+  markerLayer=L.layerGroup().addTo(lmap);
+  buildLegend();
+}
+
+function buildLegend(){
+  document.getElementById('legItems').innerHTML=GEMEENTEN.map(g=>
+    `<div class="li" id="leg-${g.n.replace(/[^a-zA-Z]/g,'')}" onclick="clickLeg('${g.n}')">
+      <div class="ldot" style="background:${g.c}"></div><span>${g.n}</span>
+    </div>`
+  ).join('');
+}
+
+function clickLeg(name){
+  activeGem=(activeGem===name)?'':name;
+  document.getElementById('mGem').value=activeGem;
+  updMap();
+  updateLegSel();
+}
+
+function updateLegSel(){
+  document.querySelectorAll('.li').forEach(el=>el.classList.remove('sel'));
+  if(activeGem){
+    const id='leg-'+activeGem.replace(/[^a-zA-Z]/g,'');
+    const el=document.getElementById(id);
+    if(el){el.classList.add('sel');el.scrollIntoView({block:'nearest'});}
+  }
+}
+
+function updMap(){
+  if(!lmap||!raw.length){document.getElementById('mcnt').textContent='– clubs';return;}
+  const c=getCols(raw);
+  
+  activeGem=document.getElementById('mGem').value||'';
+  updateLegSel();
+  
+  const vis=raw.filter(row=>['mSport','mGem','mPlaats'].every(id=>{
+    const el=document.getElementById(id);return !el.value||String(row[el.dataset.col])===el.value;
+  }));
+  document.getElementById('mcnt').textContent=`${vis.length} clubs`;
+  markerLayer.clearLayers();
+  vis.forEach(row=>{
+    const lat=parseFloat(row[c.lat]),lon=parseFloat(row[c.lon]);
+    if(isNaN(lat)||isNaN(lon))return;
+    const col=getColor(String(row[c.gem]||''));
+    const icon=L.divIcon({className:'',
+      html:`<div style="width:11px;height:11px;border-radius:50%;background:${col};border:2px solid rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
+      iconSize:[11,11],iconAnchor:[5.5,5.5]});
+    L.marker([lat,lon],{icon}).bindPopup(`
+      <div class="pt">${row[c.naam]||'–'}</div>
+      <div class="pr">📍 ${row[c.plaats]||''}, ${row[c.gem]||''}</div>
+      <div class="pr">🏅 ${row[c.sport]||'–'}</div>
+      <div class="pr">📮 ${row[c.straat]||''} ${row[c.post]||''}</div>
+      `,{maxWidth:240}).addTo(markerLayer);
+  });
+}
+
+function resetMap(){
+  ['mSport','mGem','mPlaats'].forEach(id=>document.getElementById(id).value='');
+  activeGem='';updateLegSel();updMap();
+}
+
+window.addEventListener('load',initMap);
+</script>
+</body>
+</html>
