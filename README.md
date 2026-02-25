@@ -11,19 +11,55 @@ Interactive data visualization dashboard for Sport Fryslân sports clubs across 
 - **🗺️ Map Visualization** - Leaflet-based map with club locations
 - **🎨 Color-Coded Gemeenten** - Each municipality has its own color
 - **📈 Dynamic Charts** - Sport distribution and statistics
-- **📂 Excel Upload** - Drag & drop Excel file support
+- **📂 Excel Upload** - Drag & drop Excel file support OR connect to API
 - **🔍 Multi-Filter System** - Filter by sport, gemeente, and plaats
+- **🔌 REST API Backend** - Python Flask API for data management
+- **🗄️ PostgreSQL Database** - Production-ready data storage
+- **🔐 Authentication** - JWT-based user authentication
+- **📊 KPI Tracking** - Define and monitor key performance indicators
+- **🎯 Process Management** - Track support trajecten (ondersteuningstrajecten)
+- **⏱️ Real-time Updates** - Timestamps on all data changes
+- **📝 Audit Trail** - Complete history of all changes
+- **🔍 Risk Monitoring** - Automatic risk scoring for clubs
 
 ## 🚀 Quick Start
 
-### Option 1: Open Locally (Simplest)
+### Option 1: Frontend Only (Dashboard with Excel Upload)
 
 1. Download this repository
 2. Open `index.html` in your web browser
 3. Click "Upload Excel bestand" and select your data file
 4. Done! 🎉
 
-### Option 2: Web Server (Recommended for Teams)
+### Option 2: Full System (Backend + Database + Dashboard)
+
+**Complete production system with API and database**
+
+1. **Set up PostgreSQL database:**
+   ```bash
+   cd database
+   psql -U postgres -f schema.sql
+   ```
+
+2. **Install and run backend API:**
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   cp .env.example .env
+   # Edit .env with your database credentials
+   python import_data.py path/to/your/data.xlsx
+   python app.py
+   ```
+
+3. **Open dashboard:**
+   ```bash
+   python3 -m http.server 8080
+   # Open http://localhost:8080
+   ```
+
+**See [SETUP_GUIDE.md](SETUP_GUIDE.md) for complete instructions**
+
+### Option 3: Web Server (For Teams)
 
 ```bash
 # Using Python
@@ -102,16 +138,33 @@ Opens an interactive map to visually check all geocoded locations.
 
 ```
 sport_fryslan_dashboard/
-├── index.html                 # Main dashboard (standalone)
-├── scripts/                   # Python utilities
-│   ├── geocode_full.py       # Geocode all addresses
-│   ├── geocode_improved.py   # Test geocoding (10 rows)
-│   ├── verify_coordinates.py # Visual verification
-│   └── quick_check.py        # Manual coordinate check
-├── docs/                      # Documentation
-│   ├── GEOCODING_GUIDE.md    # Detailed geocoding instructions
-│   └── CUSTOMIZATION.md      # How to customize the dashboard
-└── README.md                  # This file
+├── index.html                      # Frontend dashboard (standalone)
+├── SETUP_GUIDE.md                  # Complete setup instructions
+├── README.md                       # This file
+├── QUICKSTART.md                   # 5-minute quick start
+├── LICENSE                         # MIT License
+├── .gitignore                      # Git ignore rules
+│
+├── backend/                        # Backend API (Python Flask)
+│   ├── app.py                     # Main Flask application
+│   ├── import_data.py             # Excel to PostgreSQL import
+│   ├── requirements.txt           # Python dependencies
+│   └── .env.example               # Environment config template
+│
+├── database/                       # Database schema
+│   └── schema.sql                 # PostgreSQL database schema
+│
+├── scripts/                        # Python utilities
+│   ├── geocode_full.py           # Geocode all addresses
+│   ├── geocode_improved.py       # Test geocoding (10 rows)
+│   ├── verify_coordinates.py     # Visual verification
+│   └── quick_check.py            # Manual coordinate check
+│
+└── docs/                           # Documentation
+    ├── DATABASE_SCHEMA.md         # Complete data model
+    ├── GEOCODING_GUIDE.md         # Geocoding tutorial
+    ├── CUSTOMIZATION.md           # Dashboard customization
+    └── DESIGN_THINKING_JOURNAL.md # Process documentation
 ```
 
 ## 🎨 Supported Gemeenten (18)
